@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart QR Attendance System</title>
+    
+    <!-- QR Code Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- QR Code Scanning Library -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Navigation */
+        nav {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        nav h1 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* Main Container */
+        .container {
+            flex: 1;
+            padding: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Sections */
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scanner Styles */
+        #reader {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+            min-height: 250px;
+        }
+
+        .scan-status {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        /* Student Result Card */
+        .result-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            display: none;
+            border-left: 5px solid var(--success);
+        }
+
+        .result-card.error {
+            border-left-color: var(--error);
+        }
+
+        .student-photo {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid #f3f4f6;
+            padding-bottom: 0.5rem;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .info-value {
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        /* Generator & Form Styles */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            margin-top: 10px;
+        }
+
+        /* ID Card Preview */
+        .id-card {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .id-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: rgba(255,255,255,0.1);
+            transform: rotate(30deg);
+        }
+
+        .id-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .id-photo-preview {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 3px solid white;
+            object-fit: cover;
+            background: #fff;
+        }
+
+        .id-details h3 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .id-details p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        #qrcode {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: inline-block;
+        }
+
+        /* Student List */
+        .student-list {
+            margin-top: 2rem;
+        }
+
+        .student-item {
+            background: white;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .student-info-small {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .student-thumb {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .delete-btn {
+            color: var(--error);
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 480px) {
+            .info-row {
+                flex-direction: column;
+                text-align: left;
+            }
+            .info-value {
+                margin-bottom: 5px;
+                color: var(--primary-color);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <h1><i class="fas fa-qrcode"></i> QR Attendance</h1>
+        <div id="clock">12:00:00</div>
+    </nav>
+
+    <div class="container">
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('scan')">Scan Card</button>
+            <button class="tab-btn" onclick="switchTab('generator')">Generate ID</button>
+            <button class="tab-btn" onclick="switchTab('students')">Database</button>
+        </div>
+
+        <!-- SCANNER SECTION -->
+        <div id="scan-section" class="section active">
+            <div id="reader"></div>
+            <div class="scan-status" id="scan-status">Camera starting... Please allow permission.</div>
+            
+            <!-- Result Display -->
+            <div class="result-card" id="result-card">
+                <img src="" alt="Student" class="student-photo" id="res-photo">
+                <h2 id="res-name" style="margin-bottom: 10px;">Student Name</h2>
+                <div class="info-row">
+                    <span class="info-label">Roll No:</span>
+                    <span class="info-value" id="res-roll">---</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">CNIC:</span>
+                    <span class="info-value" id="res-cnic">---</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Status:</span>
+                    <span class="info-value" style="color: var(--success);">Verified & Matched</span>
+                </div>
+                <button class="btn btn-outline" onclick="resetScan()" style="margin-top: 15px;">Scan Again</button>
+            </div>
+        </div>
+
+        <!-- GENERATOR SECTION -->
+        <div id="generator-section" class="section">
+            <h3>Create New ID Card</h3>
+            <p style="color: #666; font-size: 0.9rem; margin-bottom: 1rem;">Enter details to generate a scannable ID card.</p>
+            
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="inp-name" class="form-control" placeholder="e.g. Ali Khan">
+            </div>
+            <div class="form-group">
+                <label>Roll Number</label>
+                <input type="text" id="inp-roll" class="form-control" placeholder="e.g. 2023-CS-101">
+            </div>
+            <div class="form-group">
+                <label>CNIC Number</label>
+                <input type="text" id="inp-cnic" class="form-control" placeholder="e.g. 54100-1234567-1">
+            </div>
+            <div class="form-group">
+                <label>Upload Photo</label>
+                <input type="file" id="inp-photo" class="form-control" accept="image/*">
+            </div>
+
+            <button class="btn" onclick="generateCard()">Generate ID Card</button>
+
+            <!-- Preview Card -->
+            <div class="id-card" id="id-card-preview" style="display:none;">
+                <div class="id-header">
+                    <div class="id-details">
+                        <h3 id="card-name">Name</h3>
+                        <p id="card-roll">Roll No</p>
+                        <p id="card-cnic">CNIC</p>
+                    </div>
+                    <img src="" id="card-photo" class="id-photo-preview" alt="ID Photo">
+                </div>
+                <div style="text-align: center; position: relative; z-index: 1;">
+                    <div id="qrcode"></div>
+                    <p style="font-size: 0.7rem; margin-top: 5px; color: #e0e7ff;">Official Student ID</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- DATABASE SECTION -->
+        <div id="students-section" class="section">
+            <h3>Student Database</h3>
+            <p style="margin-bottom: 1rem; color: #666;">Total Students: <span id="student-count">0</span></p>
+            <div id="student-list-container" class="student-list">
+                <!-- Students will appear here -->
+            </div>
+            <button class="btn btn-outline" onclick="clearAllData()" style="margin-top: 2rem; border-color: var(--error); color: var(--error);">Reset All Data</button>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Action Successful</div>
+
+    <script>
+        // --- DATA MANAGEMENT ---
+        // LocalStorage Key
+        const DB_KEY = 'attendance_app_db';
+
+        // Load students or init empty array
+        function getStudents() {
+            const data = localStorage.getItem(DB_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        // Save students
+        function saveStudents(students) {
+            localStorage.setItem(DB_KEY, JSON.stringify(students));
+            renderStudentList();
+        }
+
+        // Add new student
+        function addStudent(name, roll, cnic, photoData) {
+            const students = getStudents();
+            // Check duplicate roll number
+            if (students.some(s => s.roll === roll)) {
+                showToast("Error: Roll Number already exists!");
+                return false;
+            }
+            
+            const newStudent = {
+                id: Date.now(),
+                name,
+                roll,
+                cnic,
+                photo: photoData // Base64 string
+            };
+            students.push(newStudent);
+            saveStudents(students);
+            showToast("Student Added Successfully!");
+            return true;
+        }
+
+        // --- UI LOGIC ---
+        
+        // Tab Switching
+        function switchTab(tabName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            // Show selected
+            if(tabName === 'scan') {
+                document.getElementById('scan-section').classList.add('active');
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                startScanner();
+            } else if (tabName === 'generator') {
+                document.getElementById('generator-section').classList.add('active');
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                stopScanner();
+            } else {
+                document.getElementById('students-section').classList.add('active');
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                stopScanner();
+                renderStudentList();
+            }
+        }
+
+        // Clock
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString();
+        }, 1000);
+
+        // Toast
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // --- ID CARD GENERATOR ---
+
+        function generateCard() {
+            const name = document.getElementById('inp-name').value.trim();
+            const roll = document.getElementById('inp-roll').value.trim();
+            const cnic = document.getElementById('inp-cnic').value.trim();
+            const photoInput = document.getElementById('inp-photo');
+
+            if (!name || !roll || !cnic) {
+                showToast("Please fill all text fields");
+                return;
+            }
+
+            if (photoInput.files && photoInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const photoData = e.target.result;
+                    processCardGeneration(name, roll, cnic, photoData);
+                };
+                reader.readAsDataURL(photoInput.files[0]);
+            } else {
+                // Use a default placeholder if no image selected
+                const placeholder = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&size=128`;
+                // We need to fetch this as blob to store it properly or just store URL, 
+                // but for simplicity in this demo, we will just use the URL directly if it's external
+                // Note: External images might not save perfectly in localStorage due to CORS, 
+                // so for this demo, let's just use a generic placeholder logic or base64 if possible.
+                // To keep it robust without CORS issues in a simple HTML file:
+                
+                // Create a temp canvas to generate a base64 avatar
+                const canvas = document.createElement('canvas');
+                canvas.width = 100;
+                canvas.height = 100;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#cccccc';
+                ctx.fillRect(0,0,100,100);
+                ctx.fillStyle = '#666666';
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(name.charAt(0).toUpperCase(), 50, 65);
+                const placeholderBase64 = canvas.toDataURL();
+                
+                processCardGeneration(name, roll, cnic, placeholderBase64);
+            }
+        }
+
+        function processCardGeneration(name, roll, cnic, photoData) {
+            // Save to DB
+            const success = addStudent(name, roll, cnic, photoData);
+            if (!success) return;
+
+            // Update UI Preview
+            document.getElementById('card-name').innerText = name;
+            document.getElementById('card-roll').innerText = roll;
+            document.getElementById('card-cnic').innerText = cnic;
+            document.getElementById('card-photo').src = photoData;
+            document.getElementById('id-card-preview').style.display = 'block';
+
+            // Generate QR
+            document.getElementById('qrcode').innerHTML = ""; // Clear previous
+            // We store the Roll Number as the QR content (Unique ID)
+            new QRCode(document.getElementById("qrcode"), {
+                text: roll,
+                width: 100,
+                height: 100
+            });
+        }
+
+        // --- STUDENT LIST ---
+
+        function renderStudentList() {
+            const students = getStudents();
+            const container = document.getElementById('student-list-container');
+            const countSpan = document.getElementById('student-count');
+            
+            container.innerHTML = "";
+            countSpan.innerText = students.length;
+
+            if(students.length === 0) {
+                container.innerHTML = "<p style='text-align:center; color:#888;'>No students found. Generate an ID first.</p>";
+                return;
+            }
+
+            students.forEach(student => {
+                const div = document.createElement('div');
+                div.className = 'student-item';
+                div.innerHTML = `
+                    <div class="student-info-small">
+                        <img src="${student.photo}" class="student-thumb" alt="pic">
+                        <div>
+                            <strong>${student.name}</strong><br>
+                            <small style="color:#666">${student.roll}</small>
+                        </div>
+                    </div>
+                    <button class="delete-btn" onclick="deleteStudent(${student.id})"><i class="fas fa-trash"></i></button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function deleteStudent(id) {
+            if(confirm("Are you sure you want to delete this student?")) {
+                let students = getStudents();
+                students = students.filter(s => s.id !== id);
+                saveStudents(students);
+                showToast("Student Deleted");
+            }
+        }
+
+        function clearAllData() {
+            if(confirm("WARNING: This will delete all student data. Continue?")) {
+                localStorage.removeItem(DB_KEY);
+                renderStudentList();
+                showToast("Database Cleared");
+            }
+        }
+
+        // --- QR SCANNER LOGIC ---
+
+        let html5QrcodeScanner = null;
+        let isScanning = false;
+
+        function startScanner() {
+            if (isScanning) return;
+            
+            // Show status
+            document.getElementById('scan-status').innerText = "Requesting camera permission...";
+            document.getElementById('result-card').style.display = 'none';
+
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            
+            // Prefer back camera
+            html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess)
+            .then(() => {
+                isScanning = true;
+                document.getElementById('scan-status').innerText = "Camera active. Point at a QR Code.";
+            })
+            .catch(err => {
+                document.getElementById('scan-status').innerText = "Error starting camera: " + err;
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrcodeScanner && isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    html5QrcodeScanner.clear();
+                    isScanning = false;
+                }).catch(err => console.log("Failed to stop scanner", err));
+            }
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Play a beep sound
+            playBeep();
+            
+            // Stop scanning temporarily
+            html5QrcodeScanner.pause();
+            document.getElementById('scan-status').innerText = "Code Detected! Verifying...";
+
+            // Search in Database
+            const students = getStudents();
+            const student = students.find(s => s.roll === decodedText);
+
+            const resultCard = document.getElementById('result-card');
+            const resPhoto = document.getElementById('res-photo');
+            const resName = document.getElementById('res-name');
+            const resRoll = document.getElementById('res-roll');
+            const resCnic = document.getElementById('res-cnic');
+
+            if (student) {
+                // Match Found
+                resultCard.classList.remove('error');
+                resultCard.style.borderLeftColor = 'var(--success)';
+                resPhoto.src = student.photo;
+                resName.innerText = student.name;
+                resRoll.innerText = student.roll;
+                resCnic.innerText = student.cnic;
+                
+                document.getElementById('scan-status').innerText = "Success: Student Verified.";
+                showToast("Attendance Marked!");
+            } else {
+                // No Match
+                resultCard.classList.add('error');
+                resultCard.style.borderLeftColor = 'var(--error)';
+                resPhoto.src = "https://via.placeholder.com/100?text=?";
+                resName.innerText = "Unknown / Invalid";
+                resRoll.innerText = decodedText;
+                resCnic.innerText = "---";
+                
+                document.getElementById('scan-status').innerText = "Error: This ID is not registered.";
+                showToast("Invalid ID Card");
+            }
+
+            resultCard.style.display = 'block';
+        }
+
+        function resetScan() {
+            document.getElementById('result-card').style.display = 'none';
+            document.getElementById('scan-status').innerText = "Scanning...";
+            if(html5QrcodeScanner && isScanning) {
+                html5QrcodeScanner.resume();
+            }
+        }
+
+        function playBeep() {
+            // Simple beep using AudioContext
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            osc.connect(ctx.destination);
+            osc.frequency.value = 800;
+            osc.start();
+            setTimeout(() => osc.stop(), 200);
+        }
+
+        // Initialize list on load
+        renderStudentList();
+
+    </script>
+</body>
+</html>
